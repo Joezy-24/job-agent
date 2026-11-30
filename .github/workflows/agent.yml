@@ -9,23 +9,39 @@ jobs:
   run-agent:
     runs-on: ubuntu-latest
     steps:
-      - name: Send test email
+      - name: Fetch jobs and send email
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python3 -c "
-          import smtplib, os
+          import requests, smtplib, os
           from email.mime.text import MIMEText
           user = os.environ['GMAIL_USER']
           pw = os.environ['GMAIL_APP_PASSWORD']
-          msg = MIMEText('Hello, your job agent is now active on GitHub Actions. Tomorrow we add LinkedIn and WhatsApp.')
-          msg['Subject'] = 'Job Agent Activated'
+          jobs = []
+          try:
+              r = requests.get('https://remoteok.com/api', headers={'User-Agent': 'JobAgent'}, timeout=20)
+              data = r.json()[1:11]
+              for j in data:
+                  title = j.get('position', '')
+                  company = j.get('company', '')
+                  link = j.get('url', '')
+                  if any(k in title.lower() for k in ['web', 'react', 'next', 'node', 'javascript', 'frontend', 'full stack']):
+                      jobs.append(f\"- {title} at {company}: {link}\")
+          except Exception as e:
+              jobs.append(f'Error fetching RemoteOK: {e}')
+          if not jobs:
+              jobs.append('No matching web developer jobs found this run. Will check again next time.')
+          body = 'Your Job Agent found these jobs:\n\n' + '\n'.join(jobs) + '\n\nWe Work Remotely and Wellfound coming tomorrow with LinkedIn.'
+          msg = MIMEText(body)
+          msg['Subject'] = 'Job Agent - Daily Jobs'
           msg['From'] = user
           msg['To'] = user
           server = smtplib.SMTP_SSL('smtp.gmail.com', 465)
           server.login(user, pw)
           server.send_message(msg)
           server.quit()
-          print('Email sent')
+          print('Jobs email sent')
           "
