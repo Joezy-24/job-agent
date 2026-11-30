@@ -27,8 +27,9 @@ def is_junior(text):
     return True
 
 def send_gmail(subject, body, attach_cv=False):
-    user = os.environ['GMAIL_USER']
-    pw = os.environ['GMAIL_APP_PASSWORD']
+    user = os.environ.get('GMAIL_USER')
+    pw = os.environ.get('GMAIL_APP_PASSWORD')
+    if not user or not pw: return
     msg = MIMEMultipart()
     msg['Subject'] = subject
     msg['From'] = user
@@ -42,10 +43,13 @@ def send_gmail(subject, body, attach_cv=False):
                 msg.attach(part)
         except:
             pass
-    server = smtplib.SMTP_SSL('smtp.gmail.com', 465)
-    server.login(user, pw)
-    server.send_message(msg)
-    server.quit()
+    try:
+        server = smtplib.SMTP_SSL('smtp.gmail.com', 465)
+        server.login(user, pw)
+        server.send_message(msg)
+        server.quit()
+    except Exception as e:
+        print(f"Email error: {e}")
 
 def gemini_letter(job_title, company, desc):
     key = os.environ.get('GEMINI_API_KEY', '')
