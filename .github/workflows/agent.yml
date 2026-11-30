@@ -9,7 +9,7 @@ jobs:
   run-agent:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch remote freelance Nigeria jobs
+      - name: Fetch worldwide remote freelance jobs
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -23,7 +23,7 @@ jobs:
           jobs = []
           try:
               r = requests.get('https://remoteok.com/api', headers={'User-Agent': 'JobAgent'}, timeout=20)
-              data = r.json()[1:30]
+              data = r.json()[1:101]
               for j in data:
                   title = j.get('position', '')
                   company = j.get('company', '')
@@ -31,22 +31,22 @@ jobs:
                   loc = (j.get('location', '') or '').lower()
                   tags = ' '.join(j.get('tags', [])).lower()
                   text = (title + ' ' + tags).lower()
-                  if 'senior' in text:
+                  if any(x in text for x in ['senior', 'lead', 'principal', 'staff', 'manager', 'director', 'cto']):
                       continue
-                  if 'us only' in loc or 'eu only' in loc or 'uk only' in loc:
+                  if 'us only' in loc or 'eu only' in loc or 'uk only' in loc or 'canada only' in loc or 'australia only' in loc:
                       continue
-                  if loc and not any(x in loc for x in ['worldwide', 'remote', 'anywhere', 'nigeria', 'africa', 'global']):
+                  if 'us' == loc.strip() or 'europe' in loc and 'worldwide' not in loc:
                       continue
-                  if any(k in text for k in ['junior', 'intern', 'entry', 'freelance', 'contract', 'part-time', 'react', 'next', 'node', 'javascript', 'web']):
-                      jobs.append(f\"- {title} at {company} | Location: {j.get('location','Remote')} | {link}\")
+                  if any(k in text for k in ['web', 'react', 'next', 'node', 'javascript', 'frontend', 'full stack', 'full-stack', 'backend']):
+                      jobs.append(f\"- {title} at {company} | Location: {j.get('location','Worldwide')} | {link}\")
           except Exception as e:
               jobs.append(f'Error: {e}')
           if not jobs:
-              jobs.append('No matching remote freelance Nigeria jobs this run.')
-          cover = '''Hi, I am Jonathan Ayodeji Simon, Full-Stack Web Developer from Bauchi, Nigeria. I build fast websites with React, Next.js, Node.js and JavaScript. Projects: NaijaStack (naijastack.netlify.app) and Koxios. GitHub: github.com/Joezy-24. Available for remote freelance, flexible hours. I can start quickly and deliver clean work.'''
-          body = 'REMOTE FREELANCE NIGERIA JOBS FOR YOU:\n\n' + '\n'.join(jobs[:10]) + '\n\nYOUR AUTO COVER LETTER:\n' + cover + '\n\nAgent rule: Only 85+ score, remote, freelance, Nigeria-available. For Easy Apply, agent will auto-apply. For custom proposal, check link and approve.'
+              jobs.append('No matching worldwide jobs this run. Will try again next run.')
+          cover = '''Hi, I am Jonathan Ayodeji Simon, Full-Stack Web Developer from Bauchi, Nigeria. I build fast websites with React, Next.js, Node.js and JavaScript. Projects: NaijaStack (naijastack.netlify.app) and Koxios. GitHub: github.com/Joezy-24. Available for worldwide remote freelance, flexible hours. I can start quickly and deliver clean work.'''
+          body = 'WORLDWIDE REMOTE FREELANCE JOBS - NIGERIA CAN APPLY:\n\n' + '\n'.join(jobs[:15]) + '\n\nYOUR AUTO COVER LETTER:\n' + cover + '\n\nAgent rule: Worldwide, remote, freelance/contract, Nigeria can apply. No US only, no EU only, no Senior.'
           msg = MIMEText(body)
-          msg['Subject'] = 'Job Agent - Remote Freelance Nigeria'
+          msg['Subject'] = 'Job Agent - Worldwide Remote Freelance'
           msg['From'] = user
           msg['To'] = user
           server = smtplib.SMTP_SSL('smtp.gmail.com', 465)
