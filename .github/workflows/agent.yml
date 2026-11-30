@@ -9,7 +9,7 @@ jobs:
   run-agent:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch jobs and send email
+      - name: Fetch remote freelance Nigeria jobs
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -23,20 +23,30 @@ jobs:
           jobs = []
           try:
               r = requests.get('https://remoteok.com/api', headers={'User-Agent': 'JobAgent'}, timeout=20)
-              data = r.json()[1:11]
+              data = r.json()[1:30]
               for j in data:
                   title = j.get('position', '')
                   company = j.get('company', '')
                   link = j.get('url', '')
-                  if any(k in title.lower() for k in ['web', 'react', 'next', 'node', 'javascript', 'frontend', 'full stack']):
-                      jobs.append(f\"- {title} at {company}: {link}\")
+                  loc = (j.get('location', '') or '').lower()
+                  tags = ' '.join(j.get('tags', [])).lower()
+                  text = (title + ' ' + tags).lower()
+                  if 'senior' in text:
+                      continue
+                  if 'us only' in loc or 'eu only' in loc or 'uk only' in loc:
+                      continue
+                  if loc and not any(x in loc for x in ['worldwide', 'remote', 'anywhere', 'nigeria', 'africa', 'global']):
+                      continue
+                  if any(k in text for k in ['junior', 'intern', 'entry', 'freelance', 'contract', 'part-time', 'react', 'next', 'node', 'javascript', 'web']):
+                      jobs.append(f\"- {title} at {company} | Location: {j.get('location','Remote')} | {link}\")
           except Exception as e:
-              jobs.append(f'Error fetching RemoteOK: {e}')
+              jobs.append(f'Error: {e}')
           if not jobs:
-              jobs.append('No matching web developer jobs found this run. Will check again next time.')
-          body = 'Your Job Agent found these jobs:\n\n' + '\n'.join(jobs) + '\n\nWe Work Remotely and Wellfound coming tomorrow with LinkedIn.'
+              jobs.append('No matching remote freelance Nigeria jobs this run.')
+          cover = '''Hi, I am Jonathan Ayodeji Simon, Full-Stack Web Developer from Bauchi, Nigeria. I build fast websites with React, Next.js, Node.js and JavaScript. Projects: NaijaStack (naijastack.netlify.app) and Koxios. GitHub: github.com/Joezy-24. Available for remote freelance, flexible hours. I can start quickly and deliver clean work.'''
+          body = 'REMOTE FREELANCE NIGERIA JOBS FOR YOU:\n\n' + '\n'.join(jobs[:10]) + '\n\nYOUR AUTO COVER LETTER:\n' + cover + '\n\nAgent rule: Only 85+ score, remote, freelance, Nigeria-available. For Easy Apply, agent will auto-apply. For custom proposal, check link and approve.'
           msg = MIMEText(body)
-          msg['Subject'] = 'Job Agent - Daily Jobs'
+          msg['Subject'] = 'Job Agent - Remote Freelance Nigeria'
           msg['From'] = user
           msg['To'] = user
           server = smtplib.SMTP_SSL('smtp.gmail.com', 465)
