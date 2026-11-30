@@ -1,0 +1,45 @@
+Jonathan Ayodeji Simon
+FULL-STACK WEB DEVELOPER | FREELANCE
+Bauchi, Nigeria | joezydev@gmail.com | 【entity-github¦canonical_name=GitHub】.com/Joezy-24 | LinkedIn - Jonathan Simon | naijastack.netlify.app | Available for remote freelance
+
+PROFESSIONAL SUMMARY
+Self-taught Full-Stack Web Developer and founder of JoeCore, focused on building fast, practical web tools that real people can use. Built and shipped NaijaStack - a tool for business owners - and Koxios - an all-in-one tool for virtual assistants - using Vanilla JavaScript, React, Next.js, Node.js, Firebase and AI APIs. Strongest in Vanilla JavaScript and rapid deployment on Netlify. Looking for freelance and junior web developer roles where I can ship useful products quickly.
+
+CORE SKILLS
+Languages: HTML, CSS, JavaScript (Vanilla JS), TypeScript
+Frameworks: React, Next.js, Node.js, Tailwind CSS, Responsive Web Design
+Tools, Platforms and AI: Git and 【entity-GitHub¦canonical_name=GitHub】, VS Code, Netlify, Firebase, Gemini API, Groq API
+Strength: Vanilla JavaScript + Netlify - fast builds, clean UI, live deployment.
+
+SELECTED PROJECTS
+NaijaStack - Tool for Business Owners - naijastack.netlify.app
+Vanilla JavaScript, Netlify, Gemini API, Firebase, Live
+- Designed and built a live web tool to help Nigerian business owners manage everyday business tasks in one place.
+- Integrated Gemini API for smart assistance and Firebase for data, with fast, mobile-friendly deployment on Netlify.
+- Focused on simplicity - clear navigation, fast load, and usability on low-data mobile connections.
+
+Koxios - All-in-One Tool for Virtual Assistants - koxios.netlify.app (In Development)
+Vanilla JavaScript, Netlify, Gemini API, Groq API, Firebase, DocMake
+- Building an all-in-one workspace for virtual assistants - documents, tasks, and AI-assisted workflows in one app.
+- Using Gemini API + Groq API for AI features and Firebase for auth and data, with document tooling via DocMake.
+- Currently in active development - shipping iteratively and testing with real VA workflows.
+
+EXPERIENCE
+Freelance Web Developer - Self-Employed
+Bauchi, Nigeria, Remote, Freelance
+- Build and deploy custom web tools and landing pages for business owners and individuals, from idea to live site on Netlify.
+- Handle full cycle: requirements, UI, coding, AI integration, testing, and deployment.
+- Communicate directly with clients in English, deliver on time, and iterate based on feedback.
+
+Founder - JoeCore
+Independent Developer Brand, Builder of NaijaStack and Koxios
+- Founded JoeCore as a personal studio to design, build, and ship practical web products for Nigerian businesses and VAs.
+- Own product decisions, branding, and roadmap for NaijaStack and Koxios.
+
+EDUCATION AND LANGUAGES
+Abubakar Tafawa Balewa University (ATBU) - Bauchi
+B.Eng, Software Engineering - Anticipated / Prospective
+Self-taught development alongside formal studies - HTML, CSS, JavaScript, React, Next.js, Node.js, Firebase, and AI APIs.
+Languages: English - Fluent
+Availability: Remote freelance - flexible hours
+References and live project demos available on request - 【entity-GitHub¦canonical_name=GitHub】: 【entity-github¦canonical_name=GitHub】.com/Joezy-24, Email: joezydev@gmail.com
