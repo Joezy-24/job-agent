@@ -2,56 +2,62 @@ name: Job Agent
 
 on:
   schedule:
+    - cron: '0 * * * *'
+    - cron: '0 9,17 * * *'
     - cron: '0 20 * * *'
   workflow_dispatch:
 
 jobs:
-  run-agent:
+  hourly-bots:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch worldwide remote freelance jobs
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run hourly bots
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          python3 -c "
-          import requests, smtplib, os
-          from email.mime.text import MIMEText
-          user = os.environ['GMAIL_USER']
-          pw = os.environ['GMAIL_APP_PASSWORD']
-          jobs = []
-          try:
-              r = requests.get('https://remoteok.com/api', headers={'User-Agent': 'JobAgent'}, timeout=20)
-              data = r.json()[1:101]
-              for j in data:
-                  title = j.get('position', '')
-                  company = j.get('company', '')
-                  link = j.get('url', '')
-                  loc = (j.get('location', '') or '').lower()
-                  tags = ' '.join(j.get('tags', [])).lower()
-                  text = (title + ' ' + tags).lower()
-                  if any(x in text for x in ['senior', 'lead', 'principal', 'staff', 'manager', 'director', 'cto']):
-                      continue
-                  if 'us only' in loc or 'eu only' in loc or 'uk only' in loc or 'canada only' in loc or 'australia only' in loc:
-                      continue
-                  if 'us' == loc.strip() or 'europe' in loc and 'worldwide' not in loc:
-                      continue
-                  if any(k in text for k in ['web', 'react', 'next', 'node', 'javascript', 'frontend', 'full stack', 'full-stack', 'backend']):
-                      jobs.append(f\"- {title} at {company} | Location: {j.get('location','Worldwide')} | {link}\")
-          except Exception as e:
-              jobs.append(f'Error: {e}')
-          if not jobs:
-              jobs.append('No matching worldwide jobs this run. Will try again next run.')
-          cover = '''Hi, I am Jonathan Ayodeji Simon, Full-Stack Web Developer from Bauchi, Nigeria. I build fast websites with React, Next.js, Node.js and JavaScript. Projects: NaijaStack (naijastack.netlify.app) and Koxios. GitHub: github.com/Joezy-24. Available for worldwide remote freelance, flexible hours. I can start quickly and deliver clean work.'''
-          body = 'WORLDWIDE REMOTE FREELANCE JOBS - NIGERIA CAN APPLY:\n\n' + '\n'.join(jobs[:15]) + '\n\nYOUR AUTO COVER LETTER:\n' + cover + '\n\nAgent rule: Worldwide, remote, freelance/contract, Nigeria can apply. No US only, no EU only, no Senior.'
-          msg = MIMEText(body)
-          msg['Subject'] = 'Job Agent - Worldwide Remote Freelance'
-          msg['From'] = user
-          msg['To'] = user
-          server = smtplib.SMTP_SSL('smtp.gmail.com', 465)
-          server.login(user, pw)
-          server.send_message(msg)
-          server.quit()
-          print('Jobs email sent')
-          "
+          pip install requests
+          python bots/remoteok.py || true
+          python bots/wwr.py || true
+          python bots/inbox_watcher.py || true
+
+  wellfound-bots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run Wellfound auto-apply
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WELLFOUND_EMAIL: ${{ secrets.WELLFOUND_EMAIL }}
+          WELLFOUND_PASSWORD: ${{ secrets.WELLFOUND_PASSWORD }}
+        run: |
+          pip install requests playwright
+          playwright install chromium --with-deps
+          python bots/wellfound.py || true
+          python bots/email_writer.py || true
+
+  daily-summary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Send daily summary
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          pip install requests
+          python bots/messenger.py || true
