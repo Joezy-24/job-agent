@@ -7,6 +7,9 @@ on:
     - cron: '0 20 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: write # Required to push seen_jobs.json back to the repo
+
 jobs:
   hourly-bots:
     runs-on: ubuntu-latest
@@ -25,6 +28,13 @@ jobs:
           python bots/remoteok.py || true
           python bots/wwr.py || true
           python bots/inbox_watcher.py || true
+      - name: Save Seen Jobs
+        run: |
+          git config --global user.name 'JobBot'
+          git config --global user.email 'bot@example.com'
+          git add data/seen_jobs.json || true
+          git commit -m "Update seen jobs [skip ci]" || exit 0
+          git push
 
   wellfound-bots:
     runs-on: ubuntu-latest
@@ -43,8 +53,15 @@ jobs:
         run: |
           pip install requests playwright
           playwright install chromium --with-deps
-          python bots/wellfound.py || true
-          python bots/email_writer.py || true
+          sudo apt-get update && sudo apt-get install -y xvfb
+          xvfb-run python bots/wellfound.py || true
+      - name: Save Seen Jobs
+        run: |
+          git config --global user.name 'JobBot'
+          git config --global user.email 'bot@example.com'
+          git add data/seen_jobs.json || true
+          git commit -m "Update Wellfound seen jobs [skip ci]" || exit 0
+          git push
 
   daily-summary:
     runs-on: ubuntu-latest
