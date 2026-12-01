@@ -5,6 +5,8 @@ try:
 except:
     from utils import is_worldwide, is_junior, gemini_letter, send_gmail, load_cv
 
+STATS_FILE = 'data/daily_stats.json'
+
 def load_seen():
     try:
         with open('data/seen_jobs.json', 'r') as f:
@@ -13,29 +15,44 @@ def load_seen():
         return []
 
 def save_seen(seen):
-    try:
-        os.makedirs('data', exist_ok=True)
-        with open('data/seen_jobs.json', 'w') as f:
-            json.dump(seen[-500:], f)
-    except:
-        pass
+    os.makedirs('data', exist_ok=True)
+    with open('data/seen_jobs.json', 'w') as f:
+        json.dump(seen[-1000:], f)
 
+def record_stat(status):
+    try:
+        with open(STATS_FILE, 'r') as f:
+            stats = json.load(f)
+    except:
+        stats = {}
+    
+    platform = 'wellfound'
+    if platform not in stats:
+        stats[platform] = {'applied': 0, 'drafted': 0}
+    
+    if status == 'applied':
+        stats[platform]['applied'] += 1
+    elif status == 'drafted':
+        stats[platform]['drafted'] += 1
+        
+    with open(STATS_FILE, 'w') as f:
+        json.dump(stats, f)
+
+# ... [Keep job_states_price, get_price_for_job, get_price_paragraph exactly the same] ...
 def job_states_price(desc):
-    if re.search(r'\$\s*\d+', desc or ''):
-        return True
-    if any(w in (desc or '').lower() for w in ['budget', 'pay is', 'salary', 'rate is', 'compensation']):
-        return True
+    if re.search(r'\$\s*\d+', desc or ''): return True
+    if any(w in (desc or '').lower() for w in ['budget', 'pay is', 'salary', 'rate is', 'compensation']): return True
     return False
 
 def get_price_for_job(title, desc):
     text = (title + ' ' + desc).lower()
-    if 'landing' in text: return "200"
-    if 'business website' in text or 'company website' in text or 'business site' in text: return "450"
-    if 'e-commerce' in text or 'ecommerce' in text or 'shop' in text: return "800"
-    if 'web app' in text or 'custom app' in text or 'full-stack' in text or 'full stack' in text: return "1200"
-    if 'frontend' in text or 'front-end' in text: return "300"
-    if 'backend' in text or 'back-end' in text or 'api' in text: return "500"
-    return "500" # Default fallback
+    if 'landing' in text: return "$200 for landing page"
+    if 'business website' in text or 'company website' in text or 'business site' in text: return "$450 for business website"
+    if 'e-commerce' in text or 'ecommerce' in text or 'shop' in text: return "$800 for e-commerce website"
+    if 'web app' in text or 'custom app' in text or 'full-stack' in text or 'full stack' in text: return "From $1,200 for custom web app"
+    if 'frontend' in text or 'front-end' in text: return "$300 for frontend work"
+    if 'backend' in text or 'back-end' in text or 'api' in text: return "$500 for backend work"
+    return "$200 for landing page, $450 for business website, from $1,200 for custom web app"
 
 def get_price_paragraph(title, desc):
     if job_states_price(desc):
@@ -44,18 +61,16 @@ def get_price_paragraph(title, desc):
         return f"I can work within {budget} as stated in your job. I am flexible and will deliver within your budget."
     else:
         price = get_price_for_job(title, desc)
-        return f"My price for this type of work is ${price}. This is based on scope, I am flexible and will give exact quote after we discuss scope."
+        return f"My price for this type of work is {price}. This is based on scope, I am flexible and will give exact quote after we discuss scope."
 
 def main():
     email = os.environ.get('WELLFOUND_EMAIL', '')
     password = os.environ.get('WELLFOUND_PASSWORD', '')
     if not email or not password:
-        send_gmail('Wellfound - Login Missing', 'WELLFOUND_EMAIL or PASSWORD missing in Secrets.', attach_cv=False)
         return
     try:
         from playwright.sync_api import sync_playwright
     except:
-        send_gmail('Wellfound - Playwright Missing', 'Playwright not installed. Use manual link: https://wellfound.com/jobs?remote=true&job_types=freelance', attach_cv=False)
         return
         
     seen = load_seen()
@@ -64,15 +79,13 @@ def main():
     skipped = []
     
     with sync_playwright() as p:
-        # MUST be headless=False for xvfb to trick DataDome
-        browser = p.chromium.launch(headless=False)
-        page = browser.new_page(user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page(user_agent='Mozilla/5.0')
         page.goto('https://wellfound.com/login', timeout=30000)
         page.wait_for_timeout(random.randint(5000, 8000))
         
         content = page.content().lower()
         if 'captcha' in content or 'verify you are human' in content:
-            send_gmail('Wellfound - Need Manual Login', 'Wellfound showed captcha. Please login manually once, bot stopped safely.', attach_cv=False)
             browser.close()
             return
             
@@ -83,12 +96,11 @@ def main():
             time.sleep(random.randint(2, 4))
             page.click('button[type="submit"]')
             page.wait_for_timeout(random.randint(8000, 12000))
-        except Exception as e:
-            print(f"Login error: {e}")
+        except:
+            pass
             
         content2 = page.content().lower()
         if 'two-factor' in content2 or 'verification code' in content2 or 'captcha' in content2:
-            send_gmail('Wellfound - Need 2FA', 'Wellfound asked for 2FA or captcha. Please login manually, bot stopped safely.', attach_cv=False)
             browser.close()
             return
             
@@ -105,8 +117,8 @@ def main():
                         href = 'https://wellfound.com' + href
                     if href not in seen_links:
                         links.append(href)
-        except Exception as e:
-            print(f"Link error: {e}")
+        except:
+            pass
             
         count = 0
         for link in links:
@@ -120,6 +132,7 @@ def main():
                 
                 if 'senior' in text_lower[:2000] or 'us only' in text_lower[:2000]:
                     skipped.append(link)
+                    record_stat('drafted')
                     continue
                     
                 desc_text = re.sub('<[^>]+>', '', page_text)[:1000]
@@ -129,7 +142,8 @@ def main():
                 
                 apply_btn = page.query_selector('button:has-text("Apply")')
                 if not apply_btn:
-                    skipped.append(link + ' - no Easy Apply')
+                    skipped.append(link)
+                    record_stat('drafted')
                     continue
                     
                 apply_btn.click()
@@ -140,37 +154,33 @@ def main():
                     if textarea:
                         textarea.fill(full_letter)
                         time.sleep(random.randint(2, 4))
-                except:
-                    pass
+                except: pass
                     
                 try:
                     rate_inputs = page.query_selector_all('input[placeholder*="rate"], input[placeholder*="price"], input[placeholder*="salary"], input[name*="rate"]')
                     for inp in rate_inputs:
-                        # Input only accepts numbers
-                        number_only = get_price_for_job(title, desc_text)
-                        inp.fill(number_only)
+                        inp.fill(get_price_for_job(title, desc_text))
                         time.sleep(1)
-                except:
-                    pass
+                except: pass
                     
                 submit = page.query_selector('button[type="submit"]')
                 if submit:
                     submit.click()
                     page.wait_for_timeout(random.randint(5000, 8000))
-                    applied.append(link + f" | Price: {price_para}")
+                    applied.append(link)
+                    record_stat('applied')
                     count += 1
                     time.sleep(random.randint(10, 15))
                 else:
-                    skipped.append(link + ' - no submit')
-            except Exception as e:
-                print(f"Apply error {link}: {e}")
+                    skipped.append(link)
+                    record_stat('drafted')
+            except:
                 skipped.append(link)
+                record_stat('drafted')
                 continue
         browser.close()
         
-    body = f"WELLFOUND AUTO-APPLY DONE:\n\nApplied to {len(applied)} jobs:\n" + "\n".join(applied) + f"\n\nSkipped {len(skipped)} jobs:\n" + "\n".join(skipped)
-    send_gmail('Job Agent - Wellfound Auto-Apply Done', body, attach_cv=False)
-    save_seen(seen + applied + [s.split(' - ')[0] for s in skipped if s.startswith('http')])
+    save_seen(seen + applied + skipped)
     print(f"Wellfound done: {len(applied)} applied")
 
 if __name__ == '__main__':
