@@ -2,48 +2,29 @@ name: Job Agent
 
 on:
   schedule:
-    - cron: '0 * * * *'
-    - cron: '0 9,17 * * *'
-    - cron: '0 20 * * *'
+    - cron: '0 */4 * * *'   # Every 4 hours
+    - cron: '0 20 * * *'    # 9 PM WAT summary
   workflow_dispatch:
 
 permissions:
-  contents: write # Required to push seen_jobs.json back to the repo
+  contents: write
 
 jobs:
-  hourly-bots:
+  hunt-and-apply:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run hourly bots
-        env:
-          GMAIL_USER: ${{ secrets.GMAIL_USER }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      
+      - name: Install dependencies
         run: |
-          pip install requests
-          python bots/remoteok.py || true
-          python bots/wwr.py || true
-          python bots/inbox_watcher.py || true
-      - name: Save Seen Jobs
-        run: |
-          git config --global user.name 'JobBot'
-          git config --global user.email 'bot@example.com'
-          git add data/seen_jobs.json || true
-          git commit -m "Update seen jobs [skip ci]" || exit 0
-          git push
+          sudo apt-get update && sudo apt-get install -y xvfb
+          pip install requests playwright
+          playwright install chromium --with-deps
 
-  wellfound-bots:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Run Wellfound auto-apply
+      - name: Run Scrapers & Auto-Apply
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -51,26 +32,27 @@ jobs:
           WELLFOUND_EMAIL: ${{ secrets.WELLFOUND_EMAIL }}
           WELLFOUND_PASSWORD: ${{ secrets.WELLFOUND_PASSWORD }}
         run: |
-          pip install requests playwright
-          playwright install chromium --with-deps
-          sudo apt-get update && sudo apt-get install -y xvfb
+          xvfb-run python bots/scraper.py || true
           xvfb-run python bots/wellfound.py || true
-      - name: Save Seen Jobs
+          python bots/inbox_watcher.py || true
+
+      - name: Save Memory (seen_jobs.json)
         run: |
           git config --global user.name 'JobBot'
           git config --global user.email 'bot@example.com'
           git add data/seen_jobs.json || true
-          git commit -m "Update Wellfound seen jobs [skip ci]" || exit 0
+          git commit -m "Auto-update seen jobs [skip ci]" || exit 0
           git push
 
   daily-summary:
     runs-on: ubuntu-latest
+    needs: hunt-and-apply
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Send daily summary
+      - name: Send Daily Summary
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
