@@ -36,12 +36,13 @@ jobs:
           xvfb-run python bots/wellfound.py || true
           python bots/inbox_watcher.py || true
 
-      - name: Save Memory (seen_jobs.json)
+      - name: Save Memory & Stats
         run: |
           git config --global user.name 'JobBot'
           git config --global user.email 'bot@example.com'
-          git add data/seen_jobs.json || true
-          git commit -m "Auto-update seen jobs [skip ci]" || exit 0
+          git add data/seen_jobs.json data/daily_stats.json || true
+          git commit -m "Auto-update seen jobs and stats [skip ci]" || exit 0
+          git pull --rebase origin main
           git push
 
   daily-summary:
@@ -60,3 +61,11 @@ jobs:
         run: |
           pip install requests
           python bots/messenger.py || true
+      - name: Save Reset Stats
+        run: |
+          git config --global user.name 'JobBot'
+          git config --global user.email 'bot@example.com'
+          git add data/daily_stats.json || true
+          git commit -m "Reset stats for new day [skip ci]" || exit 0
+          git pull --rebase origin main
+          git push
