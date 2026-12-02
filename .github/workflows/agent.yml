@@ -53,6 +53,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          
+      - name: Sync Latest Repo State
+        run: |
+          git pull origin main
+
       - name: Send Daily Summary
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
@@ -61,11 +66,13 @@ jobs:
         run: |
           pip install requests
           python bots/messenger.py || true
+
       - name: Save Reset Stats
         run: |
           git config --global user.name 'JobBot'
           git config --global user.email 'bot@example.com'
           git add data/daily_stats.json || true
           git commit -m "Reset stats for new day [skip ci]" || exit 0
-          git pull --rebase origin main
+          # Pull with rebase, but if there's a conflict on stats.json, force our version
+          git pull --rebase -X theirs origin main
           git push
