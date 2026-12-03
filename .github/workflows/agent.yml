@@ -40,13 +40,14 @@ jobs:
           git config --global user.name 'JobBot'
           git config --global user.email 'bot@example.com'
           git add data/seen_jobs.json data/daily_stats.json || true
-          git commit -m "Auto-update seen jobs and stats [skip ci]" || exit 0
-          git pull --rebase origin main
-          git push
+          git commit -m "Auto-update seen jobs and stats [skip ci]" || true
+          git pull --rebase origin main || true
+          git push || true
 
-  daily-summary:
+  summary:
     runs-on: ubuntu-latest
     needs: hunt-and-apply
+    if: always() # This forces the summary to run even if the hunter crashed
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -55,9 +56,9 @@ jobs:
           
       - name: Sync Latest Repo State
         run: |
-          git pull origin main
+          git pull origin main || true
 
-      - name: Send Daily Summary
+      - name: Send 3-Hour Summary
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -71,7 +72,6 @@ jobs:
           git config --global user.name 'JobBot'
           git config --global user.email 'bot@example.com'
           git add data/daily_stats.json || true
-          git commit -m "Reset stats for new day [skip ci]" || exit 0
-          # Pull with rebase, but if there's a conflict on stats.json, force our version
-          git pull --rebase -X theirs origin main
-          git push
+          git commit -m "Reset stats for new day [skip ci]" || true
+          git pull --rebase -X theirs origin main || true
+          git push || true
