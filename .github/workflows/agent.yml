@@ -2,8 +2,7 @@ name: Job Agent
 
 on:
   schedule:
-    - cron: '0 */4 * * *'   # Every 4 hours
-    - cron: '0 20 * * *'    # 9 PM WAT summary
+    - cron: '0 */3 * * *'   # Runs every 3 hours UTC (1 AM, 4 AM, 7 AM WAT, etc.)
   workflow_dispatch:
 
 permissions:
